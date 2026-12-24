@@ -3,16 +3,18 @@ source('config.R')
 # overburned area figure: the fire damage function used in FRIDA, i.e. the
 # global overburned area as a function of the surface temperature anomaly.
 #
-# The fit is done on two observational series that are paired by position, one
-# value per year 1901 to 2019:
-#   - the ISIMIP2a GSWP3 surface temperature anomaly relative to preindustrial
-#     (gswp3TasFile). Its year column is an artefact of how the series was
-#     digitised and is not used, the years come from the overburning data
-#   - the global overburning percentiles of Burton et al. (2024), figure 3
-#     (overburnedAreaFile), three rows per year holding the p10, p50 and p90
-# A quadratic is fitted to each percentile separately, exactly as in the python
-# script the figure comes from. Note that the data only covers roughly 0 to
-# 1.3 °C, everything above that is extrapolation.
+# The curves are the ones in the model: the parameters a, b and c of the low
+# (case 2), median (case 6) and high (case 10) burned area cases in the Land Use
+# module of FRIDA. The eleven cases are quantiles of a skew-normal distribution
+# fitted to the 10th, 50th and 90th percentiles of Burton et al. (2024), so they
+# do not coincide with direct fits to those percentiles.
+#
+# The points are the median overburning of Burton et al. (2024), figure 3, one per
+# year 1901 to 2019, against the ISIMIP2a GSWP3 surface temperature anomaly
+# relative to preindustrial (gswp3TasFile). The two series are paired by position.
+# The year column of the temperature file is an artefact of how the series was
+# digitised and is not used. The data covers roughly 0 to 1.3 °C, everything above
+# that is extrapolation.
 
 # figure config ####
 obaCols <- c(p50 = '#000000',   # median, black like the reference run elsewhere
@@ -22,11 +24,11 @@ lwd <- 1.5
 
 # the fits are drawn over this temperature range, the data itself ends near 1.3
 fig.xlim <- c(0, 5)
-fig.ylim <- c(0, 300)
-fig.nTicks <- 4           # pick an ylim that divides evenly by nTicks - 1
+fig.ylim <- c(0, 200)
+fig.nTicks <- 5           # pick an ylim that divides evenly by nTicks - 1
 
 plt.drawRange <- TRUE     # shade between the p10 and the p90 fit
-plt.drawData  <- FALSE    # add the underlying Burton et al. points
+plt.drawData  <- TRUE     # add the median estimates of Burton et al.
 
 # data ####
 tasData <- read.csv(file.path(homeWD, gswp3TasFile), stringsAsFactors=FALSE)
@@ -43,14 +45,14 @@ stopifnot(nrow(obaByYear) == nrow(tasData))
 
 tas <- tasData$tas
 
-# quadratic damage function, a*x^2 + b*x + c, one fit per percentile ####
-quadFits <- lapply(colnames(obaByYear), function(q) {
-	lm(obaByYear[, q] ~ tas + I(tas^2))
-})
-names(quadFits) <- colnames(obaByYear)
+# quadratic damage function, a*x^2 + b*x + c, parameters as in FRIDA ####
+quadFits <- list(
+	p10 = c(-0.42897557, 2.73958366, 0.02796945),
+	p50 = c( 1.25731705, 12.56418827, 0.53807264),
+	p90 = c( 4.09276675, 29.08396187, 1.39579565)
+)
 
-quad <- function(fit, x) {
-	co <- coef(fit)
+quad <- function(co, x) {
 	co[1] + co[2] * x + co[3] * x^2
 }
 
@@ -59,8 +61,8 @@ obaFit  <- lapply(quadFits, quad, x=tasPlot)
 
 for (q in names(quadFits)) {
 	cat(sprintf('%s : %6.3f x^2 + %6.3f x + %6.3f,  %5.1f %% at %g °C\n',
-							q, coef(quadFits[[q]])[3], coef(quadFits[[q]])[2],
-							coef(quadFits[[q]])[1], quad(quadFits[[q]], fig.xlim[2]), fig.xlim[2]))
+							q, quadFits[[q]][3], quadFits[[q]][2],
+							quadFits[[q]][1], quad(quadFits[[q]], fig.xlim[2]), fig.xlim[2]))
 }
 
 # plot ####
@@ -109,9 +111,9 @@ if (plt.drawRange) {
 }
 
 if (plt.drawData) {
-	for (q in colnames(obaByYear)) {
-		points(tas, obaByYear[, q], col=adjustcolor(obaCols[q], alpha.f=0.4), pch=20,
-					 cex=0.5)
+	for (q in 'p50') {
+		points(tas, obaByYear[, q], col=adjustcolor(obaCols[q], alpha.f=0.5), pch=20,
+					 cex=0.4)
 	}
 }
 
@@ -122,9 +124,9 @@ for (q in c('p10', 'p90', 'p50')) {   # median last so it stays on top
 par(mar=c(0, 0, 0, 0))
 plot(0, 0, type='n', axes=FALSE, xlab='', ylab='')
 legend('center',
-			 legend=c('Median (p50)', 'Low (p10)', 'High (p90)'),
-			 col=unname(obaCols[c('p50', 'p10', 'p90')]),
-			 lty='solid', lwd=lwd, cex=0.9, ncol=3)
+			 legend=c('Median', 'Low', 'High', 'Burton et al. (2024)'),
+			 col=c(unname(obaCols[c('p50', 'p10', 'p90')]), adjustcolor(obaCols['p50'], alpha.f=0.5)),
+			 lty=c(1, 1, 1, NA), pch=c(NA, NA, NA, 20), lwd=lwd, cex=0.8, ncol=2)
 dev.off()
 cat(sprintf('Figure saved to %s\n',
 						file.path(fig.dir, 'Figure1.png')))

@@ -114,3 +114,27 @@ plotOverlayedRuns <- function(folders, colors, varName, CIsToPlot,
 	# lets the caller build a legend from the runs that actually got drawn
 	invisible(available)
 }
+
+# legend of a multipanel figure: one entry per run, and below it what the lines and
+# the shaded bands stand for. The band entries repeat the transparencies used by
+# plotOverlayedRuns, in gray, as they apply to the runs of every colour.
+plotRunsAndRangesLegend <- function(runNames, runColors, CIsToPlot, cex=1) {
+	plot(0, 0, type='n', axes=FALSE, xlab='', ylab='', xlim=c(0, 1), ylim=c(0, 1))
+	legend(x=0.5, y=0.78, xjust=0.5, yjust=0.5, bty='n',
+				 legend=runNames,
+				 border=runColors,
+				 fill=adjustcolor(runColors, 0.2), cex=cex,
+				 horiz=TRUE)
+	# the bands are drawn on top of each other, so the inner ones look darker than
+	# their own transparency
+	bandAlpha <- sapply(seq_along(CIsToPlot), function(i) {
+		1 - prod(1 - 0.2/(i:length(CIsToPlot)))
+	})
+	legend(x=0.5, y=0.3, xjust=0.5, yjust=0.5, bty='n',
+				 legend=c('Median', paste0(CIsToPlot * 100, ' % range')),
+				 col=c('black', rep(NA, length(CIsToPlot))),
+				 lty=c('solid', rep(NA, length(CIsToPlot))), lwd=1.5,
+				 border=c(NA, rep('gray40', length(CIsToPlot))),
+				 fill=c(NA, sapply(bandAlpha, function(a) adjustcolor('black', a))),
+				 merge=FALSE, x.intersp=0.6, cex=cex, horiz=TRUE)
+}

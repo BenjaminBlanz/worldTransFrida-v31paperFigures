@@ -77,7 +77,7 @@ dir.create(fig.dir, FALSE, TRUE)
 
 fig3.ncol            <- 2
 fig3.nrow            <- 4
-fig3.legendHeightMult <- 0.3
+fig3.legendHeightMult <- 0.35
 
 png(file.path(fig.dir, 'Figure3.png'),
 		width=fig.w * fig3.ncol, height=fig.h * (fig3.nrow + fig3.legendHeightMult),
@@ -98,11 +98,6 @@ for (var.i in seq_along(varsToPlot)) {
 										drawCIOutline=plt.drawCIOutline)
 }
 par(mar=c(0, 0, 0, 0))
-plot(0, 0, type='n', axes=FALSE, xlab='', ylab='')
-legend('center',
-			 legend=overlayNames,
-			 border=overlayColors,
-			 fill=adjustcolor(overlayColors, 0.2), cex=1,
-			 ncol=length(overlayNames))
+plotRunsAndRangesLegend(overlayNames, overlayColors, CIsToPlot)
 dev.off()
 cat(sprintf('Figure saved to %s\n', file.path(fig.dir, 'Figure3.png')))

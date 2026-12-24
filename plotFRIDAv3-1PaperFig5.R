@@ -88,7 +88,7 @@ dir.create(fig.dir, FALSE, TRUE)
 
 fig5.ncol            <- 3
 fig5.nrow            <- 2
-fig5.legendHeightMult <- 0.3
+fig5.legendHeightMult <- 0.35
 
 png(file.path(fig.dir, 'Figure5.png'),
 		width=fig.w * fig5.ncol, height=fig.h * (fig5.nrow + fig5.legendHeightMult),
@@ -111,11 +111,6 @@ for (var.i in seq_along(varsToPlot)) {
 	drawnAnywhere <- drawnAnywhere | available
 }
 par(mar=c(0, 0, 0, 0))
-plot(0, 0, type='n', axes=FALSE, xlab='', ylab='')
-legend('center',
-			 legend=overlayNames[drawnAnywhere],
-			 border=overlayColors[drawnAnywhere],
-			 fill=adjustcolor(overlayColors[drawnAnywhere], 0.2), cex=1,
-			 ncol=max(1, sum(drawnAnywhere)))
+plotRunsAndRangesLegend(overlayNames[drawnAnywhere], overlayColors[drawnAnywhere], CIsToPlot)
 dev.off()
 cat(sprintf('Figure saved to %s\n', file.path(fig.dir, 'Figure5.png')))
